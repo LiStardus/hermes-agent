@@ -16,6 +16,7 @@ import fs from 'node:fs'
 import { copyFile, mkdir, readdir } from 'node:fs/promises'
 import { runPython } from '../../../scripts/build/python.mjs'
 
+import { assertUnpackedComplete } from './assert-unpacked-complete.mjs'
 import { assertPackagedBackendReadyArtifact, resolvePackagedAsarPath } from './backend-ready-artifact.mjs'
 import { batchSignAppTree } from './batch-sign-binaries.mjs'
 import { assertPackagedPayload, preparedPayloadSource } from './packaged-payload.mjs'
@@ -70,6 +71,8 @@ export default async function afterPack(context) {
   const asarPath = resolvePackagedAsarPath(context)
   assertPackagedBackendReadyArtifact(asarPath)
   console.log(`[after-pack] verified backend readiness parser in ${asarPath}`)
+  // Refuse a torn Electron tree before MSIX/AppImage packaging (#102013, #169145).
+  assertUnpackedComplete(context)
   const resources = platform === 'darwin'
     ? path.join(context.appOutDir, `${context.packager.appInfo.productFilename}.app`, 'Contents', 'Resources')
     : path.join(context.appOutDir, 'resources')

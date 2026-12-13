@@ -6,6 +6,7 @@ import { pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
 import { lockImporters } from '../../../scripts/build/pnpm-lock.mjs'
 import { isMain } from './utils.mjs'
+import { assertElectronRuntimeSource } from './assert-unpacked-complete.mjs'
 import { publishPackagingInputs } from './prepared-packaging.mjs'
 import { ensureWindowsBundleTools } from './windows-bundle-tools.mjs'
 import { prepareDmgbuild } from './prepare-dmgbuild.mjs'
@@ -129,6 +130,9 @@ async function acquirePackagingTools({ source, out, cache, target, formats, buil
   ])
   const electron = hostRuntime ? copyTool(installedElectronDist(source), path.join(out, 'electron'))
     : copyTool(/** @type {string} */ (archive), path.join(out, 'electron.zip'))
+  // Refuse a truncated Electron zip/dir before electron-builder stages it into
+  // win-unpacked and MSIX (#169145). 7-Zip is already required for packaged formats.
+  assertElectronRuntimeSource(electron, archiveTool, { platform: process.platform })
   /** @type {import('./prepared-packaging.mjs').PackagingToolsets} */
   const toolsets = {}
   if (archiveTool) toolsets.sevenZip = copyTool(path.dirname(path.dirname(archiveTool)), path.join(out, 'sevenZip'))
