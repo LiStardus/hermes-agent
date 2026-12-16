@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import re
+import shutil
 import sys
 from typing import Any, Optional
 from urllib.parse import urlsplit
@@ -24,7 +25,6 @@ from hermes_cli.gateway_connections_ssh_transport import (
     _SshTimeout,
     build_exec_args,
     classify_ssh_error,
-    resolve_ssh_binary,
     run_ssh,
     ssh_error_message,
     validate_key_path,
@@ -132,7 +132,9 @@ def probe_ssh_machine(entry: dict[str, Any], *, timeout_s: float = 15.0) -> dict
     try:
         validate_ssh_target(endpoint.host, endpoint.user, endpoint.port)
         validate_key_path(endpoint.key_path)
-        ssh_binary = resolve_ssh_binary()
+        ssh_binary = shutil.which("ssh")
+        if not ssh_binary:
+            raise SshReachError("ssh-missing", "OpenSSH (`ssh`) is not installed or not on PATH.")
     except SshReachError as exc:
         return {**base, "ok": False, "error_kind": exc.kind, "error": str(exc)}
     args = build_exec_args(endpoint, _PROBE_SCRIPT, connect_timeout_s=timeout_s)

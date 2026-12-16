@@ -130,7 +130,17 @@ def _ensure_device_env(route, env_task: str) -> None:
         record_session_cwd(env_task, str(route.descriptor.get("cwd") or ""))
 
 
-_ssh_bind_lock = threading.Lock()
+_ssh_bind_locks_guard = threading.Lock()
+_ssh_bind_locks: dict[str, threading.Lock] = {}
+
+
+def _ssh_bind_lock_for(env_task: str) -> threading.Lock:
+    with _ssh_bind_locks_guard:
+        lock = _ssh_bind_locks.get(env_task)
+        if lock is None:
+            lock = threading.Lock()
+            _ssh_bind_locks[env_task] = lock
+        return lock
 
 
 def _dispatch_ssh_machine(name: str, device: str, args: dict, kwargs: dict, call: Callable[[Any, dict], Any]) -> Any:
@@ -147,7 +157,7 @@ def _dispatch_ssh_machine(name: str, device: str, args: dict, kwargs: dict, call
         return tool_error(f'device="{device}" is not supported for {name}.')
     env_task = ssh_machine_env_key(machine["id"], str(task_id or "default"))
     desired = ssh_machine_overrides(machine)
-    with _ssh_bind_lock:
+    with _ssh_bind_lock_for(env_task):
         current = resolve_task_overrides(env_task)
         if any(current.get(k) != v for k, v in desired.items()):
             if current:

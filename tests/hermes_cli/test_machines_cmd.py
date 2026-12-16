@@ -98,7 +98,7 @@ def test_machines_rejects_reserved_device_id_and_local_removal(monkeypatch, tmp_
 
 def test_probe_ssh_machine_classifies_success_and_auth_failure(monkeypatch):
     entry = {"id": "devbox", "label": "Devbox", "kind": "ssh", "host": "devbox.lan", "user": "alice"}
-    monkeypatch.setattr("hermes_cli.machines_cmd.resolve_ssh_binary", lambda: "/usr/bin/ssh")
+    monkeypatch.setattr("hermes_cli.machines_cmd.shutil.which", lambda _name: "/usr/bin/ssh")
 
     monkeypatch.setattr(
         "hermes_cli.machines_cmd.run_ssh",
